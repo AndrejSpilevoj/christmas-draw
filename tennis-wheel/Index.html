@@ -44,15 +44,13 @@ a{color:var(--gold)}
 <header><p class="kicker">Šventinis porų burtų traukimas</p><h1>Kalėdinis<br>teniso turnyras</h1></header>
 <p id="note" role="status" hidden></p>
 <section class="card" id="setup" hidden>
-<h2>Sukurkite turnyrą</h2><p>El. paštą tvirtina tik organizatorius. Po kiekvieno sukimo gausite naują rezultatų suvestinę.</p>
+<h2>Sukurkite turnyrą</h2><p>El. paštą tvirtina tik organizatorius. El. paštu gausite privačią organizatoriaus nuorodą, o visoms poroms ištraukus numerius – galutinę rezultatų lentelę.</p>
 <form id="request"><label>Organizatoriaus el. paštas<input id="email" type="email" autocomplete="email" maxlength="200" required></label><button>Gauti patvirtinimo kodą</button></form>
 <form id="verify" hidden><label>6 skaitmenų kodas<input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button>Patvirtinti el. paštą</button><button type="button" class="alt" id="restart">Siųsti naują kodą / keisti adresą</button></form>
 <form id="create" hidden><div id="rows" style="display:grid;gap:10px"></div><button type="button" class="alt" id="add">Pridėti porą</button><button>Sukurti porų nuorodas</button></form>
 </section>
 <section class="card" id="manage" hidden>
-<h2>Porų nuorodos ir rezultatai</h2><p>Poroms per „Messenger“ persiųskite tik jų nuorodas. Organizatoriaus nuoroda atveria visą suvestinę, todėl pasilikite ją sau.</p>
-<label>Organizatoriaus nuoroda<input id="admin-url" readonly></label>
-<button type="button" class="alt" id="copy-admin">Kopijuoti organizatoriaus nuorodą</button>
+<h2>Porų nuorodos ir rezultatai</h2><p>Poroms per „Messenger“ persiųskite tik jų nuorodas. Savo organizatoriaus nuorodą rasite el. pašte.</p>
 <ul id="links"></ul><button class="alt" type="button" id="refresh">Atnaujinti rezultatus</button>
 <p class="small">Nuorodos galioja 30 dienų.</p>
 </section>
@@ -101,13 +99,14 @@ $('create').onsubmit=e=>submit(e,async()=>{
   const url = new URL(result.organizerUrl);
   session=url.searchParams.get('r');admin=url.searchParams.get('a');
   $('setup').hidden=true;renderManage(result);
+  note(result.organizerEmailSent?'Privati organizatoriaus nuoroda išsiųsta el. paštu.':'Nuorodos el. paštu išsiųsti nepavyko. Paspauskite „Atnaujinti rezultatus“, kad pabandytume dar kartą.');
 });
 async function copy(input){input.select();input.setSelectionRange(0,input.value.length);
   try{await navigator.clipboard.writeText(input.value);note('Nuoroda nukopijuota.');}
   catch{if(document.execCommand('copy'))note('Nuoroda nukopijuota.');else note('Nuoroda pažymėta. Nukopijuokite ją rankiniu būdu.');}
 }
 function renderManage(model){
-  $('manage').hidden=false;$('admin-url').value=model.organizerUrl;
+  $('manage').hidden=false;
   $('links').replaceChildren(...model.teams.map(team=>{
     const li=el('li');li.append(el('strong',team.names.join(' ir ')+' · '+(Number.isInteger(team.number)&&team.number>0?String(team.number):'dar nesuko')));
     const input=el('input');input.readOnly=true;input.value=team.url;input.setAttribute('aria-label','Poros nuoroda: '+team.names.join(' ir '));
@@ -115,8 +114,7 @@ function renderManage(model){
     li.append(input,b);return li;
   }));
 }
-$('copy-admin').onclick=()=>copy($('admin-url'));
-$('refresh').onclick=async()=>{try{renderManage(await rpc('openOrganizer',session,admin));note('Rezultatai atnaujinti.');}catch(e){err(e);}};
+$('refresh').onclick=async()=>{try{const model=await rpc('openOrganizer',session,admin);renderManage(model);note(model.organizerEmailSent?'Rezultatai atnaujinti.':'Rezultatai atnaujinti, bet organizatoriaus nuorodos el. paštu išsiųsti nepavyko.');}catch(e){err(e);}};
 
 const ns='http://www.w3.org/2000/svg';
 function svg(tag, attrs, parent){const a=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);parent.append(a);return a;}
