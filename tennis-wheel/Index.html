@@ -26,7 +26,7 @@ a{color:var(--gold)}
 .row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
 .row label{display:grid;gap:2px}.row button{padding-inline:10px}
 #wheel-box{position:relative;width:min(78vw,418px);margin:18px auto 15px;aspect-ratio:1;filter:drop-shadow(0 10px 24px #102f5dd9)}
-#wheel{width:100%;height:auto;display:block;transition:transform 2.8s cubic-bezier(.15,.55,.13,1)}
+#wheel{width:100%;height:auto;display:block;transition:transform 4s cubic-bezier(.12,.58,.12,1)}
 .pointer{position:absolute;z-index:2;left:50%;top:-9px;transform:translateX(-50%);width:38px;height:53px;filter:drop-shadow(0 2px 3px #272737)}
 .ribbon{max-width:440px;margin:auto;padding:14px 20px}
 #spin{margin-top:5px;width:min(270px,100%);font-size:1.08rem}
@@ -109,7 +109,7 @@ async function copy(input){input.select();input.setSelectionRange(0,input.value.
 function renderManage(model){
   $('manage').hidden=false;$('admin-url').value=model.organizerUrl;
   $('links').replaceChildren(...model.teams.map(team=>{
-    const li=el('li');li.append(el('strong',team.names.join(' ir ')+' · '+(team.number===null?'dar nesuko':roman(team.number))));
+    const li=el('li');li.append(el('strong',team.names.join(' ir ')+' · '+(team.number===null?'dar nesuko':String(team.number))));
     const input=el('input');input.readOnly=true;input.value=team.url;input.setAttribute('aria-label','Poros nuoroda: '+team.names.join(' ir '));
     const b=el('button','Kopijuoti poros nuorodą');b.type='button';b.onclick=()=>copy(input);
     li.append(input,b);return li;
@@ -117,33 +117,43 @@ function renderManage(model){
 }
 $('copy-admin').onclick=()=>copy($('admin-url'));
 $('refresh').onclick=async()=>{try{renderManage(await rpc('openOrganizer',session,admin));note('Rezultatai atnaujinti.');}catch(e){err(e);}};
-function roman(n){let out='';for(const [v,s] of [[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){n-=v;out+=s;}return out;}
+
 const ns='http://www.w3.org/2000/svg';
 function svg(tag, attrs, parent){const a=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);parent.append(a);return a;}
 function draw(n){
-  const w=$('wheel');w.replaceChildren();w.setAttribute('aria-label',n+' romėniški skaičiai rate');
+  const w=$('wheel');w.replaceChildren();w.setAttribute('aria-label',n+' skaičiai ledo snaigėje');
   const defs=svg('defs',{},w);
   [['ice',['#effdff','#6295b9','#294968']],['ice2',['#e8fcff','#426a9d','#173457']],['rim',['#fff5cf','#afe2f7','#4c7fa9']]].forEach(([id,colors])=>{
     const g=svg('radialGradient',{id,cx:'.32',cy:'.27',r:'.8'},defs);
     colors.forEach((c,i)=>svg('stop',{offset:[0,.48,1][i],'stop-color':c},g));
   });
-  svg('circle',{cx:210,cy:210,r:200,fill:'url(#rim)',stroke:'#f7ebc7','stroke-width':3},w);
   const step=Math.PI*2/n, pos=(r,a)=>[210+Math.cos(a)*r,210+Math.sin(a)*r];
+  const crystal=Array.from({length:6},(_,i)=>[-30,-20,-14,-9,-3,0,3,9,14,20].map((deg,j)=>pos([169,179,174,191,185,208,185,191,174,179][j],(i*60+deg-90)*Math.PI/180).join(','))).flat().join(' ');
+  svg('polygon',{points:crystal,fill:'url(#rim)',stroke:'#e9faff','stroke-width':2,'stroke-linejoin':'round'},w);
+  const clip=svg('clipPath',{id:'crystal-clip'},defs);
+  svg('polygon',{points:crystal},clip);
+  const glass=svg('g',{'clip-path':'url(#crystal-clip)'},w);
+  svg('circle',{cx:210,cy:210,r:175,fill:'none',stroke:'#c3e9ff','stroke-width':1.4,opacity:'.65'},glass);
   for(let i=0;i<n;i++){
-    const a=step*i-Math.PI/2, start=pos(187,a-step/2), end=pos(187,a+step/2);
-    svg('path',{d:'M210 210 L'+start.join(' ')+' A187 187 0 0 1 '+end.join(' ')+' Z',fill:'url(#ice'+(i%2?'2':'')+')',stroke:'#c5eeff','stroke-width':1.2},w);
+    const a=step*i-Math.PI/2, start=pos(170,a-step/2), end=pos(170,a+step/2);
+    svg('path',{d:'M210 210 L'+start.join(' ')+' A170 170 0 0 1 '+end.join(' ')+' Z',fill:'url(#ice'+(i%2?'2':'')+')',stroke:'#c5eeff','stroke-width':.85},glass);
     if(n<=16){
       const crack=pos(162,a+.20*step), mid=pos(152,a+.15*step), last=pos(134,a+.22*step);
       svg('path',{d:'M'+crack.join(' ')+' L'+mid.join(' ')+' L'+last.join(' '),fill:'none',stroke:'#ddf5ff','stroke-width':1.1,opacity:'.6'},w);
     }
-    const p=pos(144,a);
-    const t=svg('text',{x:p[0],y:p[1],fill:'#ffe29b',stroke:'#3d2c37','stroke-width':n<=12?1.8:1.2,'paint-order':'stroke', 'text-anchor':'middle','dominant-baseline':'central','font-family':'Georgia,serif','font-size':n<=8?33:n<=13?24:n<=20?17:11,'font-weight':700,transform:n>14?'rotate('+(i*360/n)+' '+p.join(' ')+')':''},w);
-    t.textContent=roman(i+1);
+    const p=pos(135,a);
+    const t=svg('text',{x:p[0],y:p[1],fill:'#ffe29b',stroke:'#3d2c37','stroke-width':n<=12?1.8:1.2,'paint-order':'stroke', 'text-anchor':'middle','dominant-baseline':'central','font-family':'Palatino Linotype, Book Antiqua, Palatino, Georgia, serif','font-size':n<=8?39:n<=13?29:n<=20?22:14,'font-weight':700,transform:n>14?'rotate('+(i*360/n)+' '+p.join(' ')+')':''},w);
+    t.textContent=String(i+1);
   }
-  svg('circle',{cx:210,cy:210,r:39,fill:'#b9d765',stroke:'#fff3ac','stroke-width':3},w);
-  svg('path',{d:'M184 181 Q221 205 177 230 M235 181 Q199 205 243 231',stroke:'#f8ffe3','stroke-width':4,fill:'none'},w);
+  const flake=svg('g',{stroke:'#e9fcff','stroke-width':2.8,'stroke-linecap':'round',fill:'none'},w);
+  svg('circle',{cx:210,cy:210,r:43,fill:'#28517c',stroke:'#bde4fa','stroke-width':1.8},flake);
+  for(let i=0;i<6;i++) {
+    const arm=svg('g',{transform:'rotate('+(i*60)+' 210 210)'},flake);
+    svg('path',{d:'M210 210V176 M201 183l9 9 9-9 M204 195l6 6 6-6'},arm);
+  }
+  svg('circle',{cx:210,cy:210,r:3.5,fill:'#ffe29b',stroke:'none'},flake);
 }
-function showResult(n){$('spin').hidden=true;$('hint').textContent='Rezultatas išsaugotas. Grįžus per tą pačią nuorodą numeris nesikeis.';$('own-result').textContent='Jūsų numeris: '+roman(n);}
+function showResult(n){$('spin').hidden=true;$('hint').textContent='Rezultatas išsaugotas. Grįžus per tą pačią nuorodą numeris nesikeis.';$('own-result').textContent='Jūsų numeris: '+String(n);}
 function renderPair(model){
   $('draw').hidden=false;count=model.count;$('pair-name').textContent=model.names.join(' ir ');draw(count);
   if(model.number!==null){$('wheel').style.transition='none';$('wheel').style.transform='rotate('+(-(model.number-1)*360/count)+'deg)';showResult(model.number);}
@@ -154,7 +164,7 @@ $('spin').onclick=async()=>{
     const model=await rpc('spinPair',session,pair);
     const wheel=$('wheel');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     wheel.style.transform='rotate('+(1800-(model.number-1)*360/count)+'deg)';
-    if(!reduced)await new Promise(r=>setTimeout(r,2830));showResult(model.number);
+    if(!reduced)await new Promise(r=>setTimeout(r,4030));showResult(model.number);
   }catch(e){err(e);$('spin').disabled=false;}finally{busy=false;}
 };
 (async()=>{try{
