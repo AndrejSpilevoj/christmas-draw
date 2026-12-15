@@ -5,7 +5,7 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/Code.gs','utf8')
 const teams=[['Marija','Petras'],['A & B','D'],['E','F']];
 const challenge=c.requestOrganizerCode('organizer@example.test').challenge;
 assert.equal(mail.length,1);const code=mail[0].body.match(/\b\d{6}\b/)[0];const access=c.verifyOrganizerCode(challenge,code).access;
-const t=c.createTournament(teams,access);assert.equal(mail.length,2);assert(t.organizerEmailSent);assert(mail[1].body.includes(t.organizerUrl));
+const t=c.createTournament(teams,access);assert.equal(mail.length,2);assert(t.organizerEmailSent);assert(mail[1].body.includes(t.organizerUrl));assert(mail[1].htmlBody.includes(t.organizerUrl.replace('&','&amp;')));assert(mail[1].htmlBody.includes('>Atidaryti organizatoriaus puslapį</a>'));
 const u=new URL(t.organizerUrl),s=u.searchParams.get('r'),a=u.searchParams.get('a'), keys=t.teams.map(v=>new URL(v.url).searchParams.get('p'));
 const out=[c.spinPair(s,keys[0]).number,c.spinPair(s,keys[1]).number];assert.equal(mail.length,2);
 assert.throws(()=>c.openOrganizer(s,keys[0]),/Neteisinga/);
