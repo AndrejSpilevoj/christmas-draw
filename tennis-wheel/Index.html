@@ -32,7 +32,8 @@ a{color:var(--gold)}
 #spin{margin-top:5px;width:min(270px,100%);font-size:1.08rem}
 #own-result{display:block;color:var(--gold);font:700 1.6rem Georgia,serif;margin-top:8px}
 #links{text-align:left;display:grid;gap:12px;padding:0;list-style:none}
-#links li{border-top:1px solid #9aacc260;padding-top:10px;display:grid;gap:7px}
+#links li{border-top:1px solid #9aacc260;padding-top:12px;display:grid;gap:9px}
+.link-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.link-actions a{padding:10px 12px;font-weight:700;text-underline-offset:.2em}
 #note{background:#12243cf5;border-radius:10px;padding:9px;margin:12px 0}
 .small{font-size:.91rem;color:#d4deed}
 @media(max-width:390px){.row{grid-template-columns:1fr 1fr}.row button{grid-column:span 2}.card{padding:14px}}
@@ -101,17 +102,23 @@ $('create').onsubmit=e=>submit(e,async()=>{
   $('setup').hidden=true;renderManage(result);
   note(result.organizerEmailSent?'Privati organizatoriaus nuoroda išsiųsta el. paštu.':'Nuorodos el. paštu išsiųsti nepavyko. Paspauskite „Atnaujinti rezultatus“, kad pabandytume dar kartą.');
 });
-async function copy(input){input.select();input.setSelectionRange(0,input.value.length);
-  try{await navigator.clipboard.writeText(input.value);note('Nuoroda nukopijuota.');}
-  catch{if(document.execCommand('copy'))note('Nuoroda nukopijuota.');else note('Nuoroda pažymėta. Nukopijuokite ją rankiniu būdu.');}
+async function copy(url, fallback){
+  try{await navigator.clipboard.writeText(url);note('Nuoroda nukopijuota.');return;}catch{}
+  fallback.hidden=false;fallback.focus();fallback.select();fallback.setSelectionRange(0,fallback.value.length);
+  try{if(document.execCommand('copy')){fallback.hidden=true;note('Nuoroda nukopijuota.');return;}}catch{}
+  note('Nuoroda pažymėta. Nukopijuokite ją rankiniu būdu.');
 }
 function renderManage(model){
   $('manage').hidden=false;
   $('links').replaceChildren(...model.teams.map(team=>{
     const li=el('li');li.append(el('strong',team.names.join(' ir ')+' · '+(Number.isInteger(team.number)&&team.number>0?String(team.number):'dar nesuko')));
-    const input=el('input');input.readOnly=true;input.value=team.url;input.setAttribute('aria-label','Poros nuoroda: '+team.names.join(' ir '));
-    const b=el('button','Kopijuoti poros nuorodą');b.type='button';b.onclick=()=>copy(input);
-    li.append(input,b);return li;
+    const tools=el('div');tools.className='link-actions';
+    const open=el('a','Atidaryti poros puslapį');open.href=team.url;open.target='_blank';open.rel='noopener noreferrer';
+    open.setAttribute('aria-label','Atidaryti poros puslapį: '+team.names.join(' ir '));
+    const input=el('input');input.readOnly=true;input.value=team.url;input.hidden=true;
+    input.setAttribute('aria-label','Poros nuoroda: '+team.names.join(' ir '));
+    const b=el('button','Kopijuoti poros nuorodą');b.type='button';b.onclick=()=>copy(team.url,input);
+    tools.append(open,b);li.append(tools,input);return li;
   }));
 }
 $('refresh').onclick=async()=>{try{const model=await rpc('openOrganizer',session,admin);renderManage(model);note(model.organizerEmailSent?'Rezultatai atnaujinti.':'Rezultatai atnaujinti, bet organizatoriaus nuorodos el. paštu išsiųsti nepavyko.');}catch(e){err(e);}};
