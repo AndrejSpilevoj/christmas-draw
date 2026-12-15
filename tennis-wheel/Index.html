@@ -26,7 +26,7 @@ a{color:var(--gold)}
 .row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
 .row label{display:grid;gap:2px}.row button{padding-inline:10px}
 #wheel-box{position:relative;width:min(94vw,540px);margin:12px auto 4px;aspect-ratio:1;filter:drop-shadow(0 4px 10px #092539df) drop-shadow(0 0 13px #bdefff6d)}
-#wheel{width:100%;height:auto;display:block;transition:transform 4s cubic-bezier(.12,.58,.12,1)}
+#wheel{width:100%;height:auto;display:block;transition:transform 8s cubic-bezier(.22,.58,.17,1)}
 .pointer{position:absolute;z-index:2;left:50%;top:1%;transform:translateX(-50%);width:30px;height:38px;filter:drop-shadow(0 2px 3px #272737)}
 .ribbon{max-width:440px;margin:auto;padding:14px 20px}
 #spin{margin-top:5px;width:min(270px,100%);font-size:1.08rem}
@@ -176,14 +176,14 @@ function draw(n){
   }
   svg('circle',{cx:0,cy:0,r:3,fill:'#fff3c2'},hub);
   for(let i=0;i<n;i++){
-    const a=2*Math.PI*i/n-Math.PI/2, R=124;
+    const a=2*Math.PI*i/n-Math.PI/2, R=138;
     const x=Math.cos(a)*R,y=Math.sin(a)*R;
     const plate=svg('g',{transform:'translate('+x+' '+y+')','data-number':i+1},w);
-    const s=n<=9?20:n<=16?15:n<=24?11.2:9.6;
+    const s=n<=9?31:n<=16?23:n<=24?16:12.5;
     const points=Array.from({length:6},(_,j)=>{const q=j*Math.PI/3-Math.PI/2;return [Math.cos(q)*s,Math.sin(q)*s].join(',');}).join(' ');
     svg('polygon',{points,fill:'url(#ice-inlay)',stroke:'#e5f7ff','stroke-width':n<=16?1.2:.75,opacity:'.98'},plate);
     if(n<=16)svg('path',{d:'M0 '+(-s+2)+' L'+(s*.72)+' '+(-s*.42)+' M0 '+(s-2)+' L'+(-s*.72)+' '+(s*.42),fill:'none',stroke:'#acd9f3','stroke-width':'.7'},plate);
-    const t=svg('text',{x:0,y:.5,fill:'url(#gold-digit)','text-anchor':'middle','dominant-baseline':'central','font-family':'Palatino Linotype, Book Antiqua, Palatino, Georgia, serif','font-size':n<=9?27:n<=16?21:n<=24?14:11,'font-weight':700},plate);
+    const t=svg('text',{x:0,y:.5,fill:'url(#gold-digit)','text-anchor':'middle','dominant-baseline':'central','font-family':'Palatino Linotype, Book Antiqua, Palatino, Georgia, serif','font-size':n<=9?44:n<=16?30:n<=24?20:15,'font-weight':700},plate);
     t.textContent=String(i+1);
   }
 }
@@ -197,8 +197,8 @@ $('spin').onclick=async()=>{
   try{
     const model=await rpc('spinPair',session,pair);
     const wheel=$('wheel');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    wheel.style.transform='rotate('+(1800-(model.number-1)*360/count)+'deg)';
-    if(!reduced)await new Promise(r=>setTimeout(r,4030));showResult(model.number);
+    wheel.style.transform='rotate('+(1080-(model.number-1)*360/count)+'deg)';
+    if(!reduced)await new Promise(r=>setTimeout(r,8030));showResult(model.number);
   }catch(e){err(e);$('spin').disabled=false;}finally{busy=false;}
 };
 (async()=>{try{
