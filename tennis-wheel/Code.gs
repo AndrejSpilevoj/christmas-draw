@@ -174,9 +174,11 @@ function sendOrganizerLink_(session, state) {
   if (state.organizerEmailSent) return;
   try {
     if (MailApp.getRemainingDailyQuota() < 1) return;
+    const url = organizerUrl_(session, state);
+    const instructions = 'Šią organizatoriaus nuorodą pasilikite sau. Poroms persiųskite tik joms skirtas nuorodas per „Messenger“. Kai visos poros ištrauks numerius, el. paštu gausite galutinę rezultatų lentelę.';
     MailApp.sendEmail({to: state.email, name:'Andrej Spilevoj', subject:'Teniso turnyras: organizatoriaus nuoroda',
-      body:'Čia rasite visų porų nuorodas ir jų rezultatus:\n\n' + organizerUrl_(session, state)
-        + '\n\nŠią organizatoriaus nuorodą pasilikite sau. Poroms persiųskite tik joms skirtas nuorodas per „Messenger“. Kai visos poros ištrauks numerius, el. paštu gausite galutinę rezultatų lentelę.'});
+      body:'Atidaryti organizatoriaus puslapį: ' + url + '\n\n' + instructions,
+      htmlBody:'<div style="font:16px Arial,sans-serif;color:#14253b"><p>Čia rasite visų porų nuorodas ir jų rezultatus.</p><p><a style="color:#15476e;font-weight:bold" href="' + escapeHtml_(url) + '">Atidaryti organizatoriaus puslapį</a></p><p>' + escapeHtml_(instructions) + '</p></div>'});
     state.organizerEmailSent = true;
     store_().setProperty(WHEEL_PREFIX + session, JSON.stringify(state));
   } catch (error) {
