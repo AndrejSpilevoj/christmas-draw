@@ -109,7 +109,7 @@ async function copy(input){input.select();input.setSelectionRange(0,input.value.
 function renderManage(model){
   $('manage').hidden=false;$('admin-url').value=model.organizerUrl;
   $('links').replaceChildren(...model.teams.map(team=>{
-    const li=el('li');li.append(el('strong',team.names.join(' ir ')+' · '+(team.number===null?'dar nesuko':String(team.number))));
+    const li=el('li');li.append(el('strong',team.names.join(' ir ')+' · '+(Number.isInteger(team.number)&&team.number>0?String(team.number):'dar nesuko')));
     const input=el('input');input.readOnly=true;input.value=team.url;input.setAttribute('aria-label','Poros nuoroda: '+team.names.join(' ir '));
     const b=el('button','Kopijuoti poros nuorodą');b.type='button';b.onclick=()=>copy(input);
     li.append(input,b);return li;
@@ -190,7 +190,7 @@ function draw(n){
 function showResult(n){const selected=$('wheel').querySelector('[data-number="'+n+'"] polygon');if(selected){selected.setAttribute('stroke','#ffe29b');selected.setAttribute('stroke-width','2.3');}$('spin').hidden=true;$('hint').textContent='Rezultatas išsaugotas. Grįžus per tą pačią nuorodą numeris nesikeis.';$('own-result').textContent='Jūsų numeris: '+String(n);}
 function renderPair(model){
   $('draw').hidden=false;count=model.count;$('pair-name').textContent=model.names.join(' ir ');draw(count);
-  if(model.number!==null){$('wheel').style.transition='none';$('wheel').style.transform='rotate('+(-(model.number-1)*360/count)+'deg)';showResult(model.number);}
+  if(Number.isInteger(model.number)&&model.number>0){$('wheel').style.transition='none';$('wheel').style.transform='rotate('+(-(model.number-1)*360/count)+'deg)';showResult(model.number);}
 }
 $('spin').onclick=async()=>{
   if(busy)return;busy=true;$('spin').disabled=true;note('');
