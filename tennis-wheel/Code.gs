@@ -108,6 +108,7 @@ function createTournament(rows, access) {
     }
     store.setProperty(WHEEL_PREFIX + session, raw);
     cache.remove('wheel-verified-' + access);
+    sendOrganizerLink_(session, state);
     return organizerView_(session, state);
   });
 }
@@ -148,42 +149,62 @@ function spinPair(session, pair) {
   });
 }
 function openOrganizer(session, admin) {
-  const state = load_(session);
-  if (!token_(admin) || admin !== state.admin) throw new Error('Neteisinga organizatoriaus nuoroda.');
-  return organizerView_(session, state);
+  return locked_(() => {
+    const state = load_(session);
+    if (!token_(admin) || admin !== state.admin) throw new Error('Neteisinga organizatoriaus nuoroda.');
+    sendOrganizerLink_(session, state);
+    notifyPending_(session, state);
+    return organizerView_(session, state);
+  });
+}
+function organizerUrl_(session, state) {
+  return ScriptApp.getService().getUrl() + '?r=' + session + '&a=' + state.admin;
 }
 function organizerView_(session, state) {
   const url = ScriptApp.getService().getUrl();
   return {
-    organizerUrl: url + '?r=' + session + '&a=' + state.admin,
+    organizerUrl: organizerUrl_(session, state),
+    organizerEmailSent: Boolean(state.organizerEmailSent),
     teams: state.teams.map(t => ({
       names: t.names, number: t.number, url: url + '?r=' + session + '&p=' + t.key
     }))
   };
 }
-
-function notifyPending_(session, state) {
-  const results = state.teams.filter(t => t.turn).sort((a,b) => a.turn-b.turn);
-  for (const team of results.slice(state.notified)) {
-    const snapshot = results.filter(t => t.turn <= team.turn).sort((a,b) => a.number-b.number);
-    const table = snapshot.map(t => t.number + '. ' + t.names.join(' ir ')).join('\n');
-    const organizerUrl = ScriptApp.getService().getUrl() + '?r=' + session + '&a=' + state.admin;
-    try {
-      if (MailApp.getRemainingDailyQuota() < 1) return;
-      MailApp.sendEmail({ to: state.email, name: 'Andrej Spilevoj',
-        subject: 'Teniso turnyro rezultatai (' + team.turn + '/' + state.teams.length + ')',
-        body: team.names.join(' ir ') + ' ištraukė numerį ' + team.number + '.\n\n'
-          + 'Žaidimo eilė pagal ištrauktus numerius:\n' + table + '\n\n'
-          + 'Organizatoriaus nuoroda (tik jums): ' + organizerUrl });
-      state.notified = team.turn;
-      store_().setProperty(WHEEL_PREFIX + session, JSON.stringify(state));
-    } catch (error) {
-      console.warn('Teniso turnyro el. pašto suvestinė dar neišsiųsta.');
-      return;
-    }
+function sendOrganizerLink_(session, state) {
+  if (state.organizerEmailSent) return;
+  try {
+    if (MailApp.getRemainingDailyQuota() < 1) return;
+    MailApp.sendEmail({to: state.email, name:'Andrej Spilevoj', subject:'Teniso turnyras: organizatoriaus nuoroda',
+      body:'Čia rasite visų porų nuorodas ir jų rezultatus:\n\n' + organizerUrl_(session, state)
+        + '\n\nŠią organizatoriaus nuorodą pasilikite sau. Poroms persiųskite tik joms skirtas nuorodas per „Messenger“. Kai visos poros ištrauks numerius, el. paštu gausite galutinę rezultatų lentelę.'});
+    state.organizerEmailSent = true;
+    store_().setProperty(WHEEL_PREFIX + session, JSON.stringify(state));
+  } catch (error) {
+    console.warn('Organizatoriaus nuorodos el. paštu išsiųsti nepavyko.');
   }
 }
-
+function escapeHtml_(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function notifyPending_(session, state) {
+  const count = state.teams.length;
+  if (state.notified >= count || !state.teams.every(t => Number.isInteger(t.number) && t.number > 0)) return;
+  const results = [...state.teams].sort((a,b) => a.number-b.number);
+  const textTable = 'Nr. | Pora\n' + results.map(t => t.number + ' | ' + t.names.join(' ir ')).join('\n');
+  const htmlRows = results.map((t,i) => '<tr style="background:'+(i%2?'#f1f5f9':'#fff')+'"><td style="padding:10px 14px;border:1px solid #d5dee8;text-align:center;font-weight:bold;">'
+    + t.number + '</td><td style="padding:10px 14px;border:1px solid #d5dee8;">' + escapeHtml_(t.names.join(' ir ')) + '</td></tr>').join('');
+  const heading = 'Visos poros ištraukė numerius. Štai galutinė žaidimo eilė:';
+  try {
+    if (MailApp.getRemainingDailyQuota() < 1) return;
+    MailApp.sendEmail({to:state.email,name:'Andrej Spilevoj',subject:'Teniso turnyras: galutinė žaidimo eilė',
+      body:heading + '\n\n' + textTable,
+      htmlBody:'<div style="font:16px Arial,sans-serif;color:#14253b;"><p>'+heading+'</p><table style="border-collapse:collapse;font:16px Arial,sans-serif;"><thead><tr style="background:#14253b;color:white;"><th scope="col" style="padding:10px 14px">Nr.</th><th scope="col" style="padding:10px 14px;text-align:left">Pora</th></tr></thead><tbody>'+htmlRows+'</tbody></table></div>'});
+    state.notified = count;
+    store_().setProperty(WHEEL_PREFIX + session, JSON.stringify(state));
+  } catch(error) {
+    console.warn('Galutinė el. pašto suvestinė dar neišsiųsta.');
+  }
+}
 function retryNotifications_() {
   locked_(() => {
     const store = store_();
